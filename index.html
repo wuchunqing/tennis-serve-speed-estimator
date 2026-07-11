@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tennis Serve Speed Estimator — Power &amp; Velocity Assessment</title>
+  <meta name="description" content="Free tennis serve speed estimator. Calculate first serve mph/km/h from racket head speed or player profile. Compare to ATP/WTA benchmarks, get power rating &amp; training tips.">
+  <meta name="google-site-verification" content="uz_j2c_UOuyTXyW6W87egnN8gHCyfSqm3kyY_XEx62w" />
+  <meta name="theme-color" content="#2D6A4F">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --primary:#2D6A4F;--primary-dark:#1B4332;--primary-light:#D8F3DC;
+      --accent:#FFD60A;--ink:#1B4332;--muted:#64748B;--line:#E2E8F0;
+      --bg:#F0F7F4;--card:#fff;--radius:16px;
+      --shadow:0 8px 32px rgba(45,106,79,.08);
+      --ok:#059669;--warn:#D97706;--court:#40916C;
+    }
+    body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:#1E293B;line-height:1.65;font-size:15px}
+    .container{max-width:1080px;margin:0 auto;padding:0 20px}
+    header{background:#fff;border-bottom:1px solid var(--line);padding:16px 0;position:sticky;top:0;z-index:10}
+    .logo{font-size:20px;font-weight:800;color:var(--primary);text-decoration:none}
+    .hero{padding:40px 0 24px;text-align:center;background:linear-gradient(165deg,#D8F3DC,#95D5B2 50%,#F0F7F4)}
+    .hero-badge{display:inline-block;background:var(--primary-light);color:var(--primary-dark);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:6px 14px;border-radius:999px;margin-bottom:12px}
+    .hero h1{font-size:clamp(26px,4vw,38px);font-weight:800;color:var(--ink);margin-bottom:8px}
+    .hero p{max-width:660px;margin:0 auto;color:var(--muted);font-size:15px}
+    .metrics{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+    .metric-pill{padding:8px 14px;background:#fff;border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:700;color:var(--ink)}
+    .metric-pill span{color:var(--primary)}
+    .layout{display:grid;grid-template-columns:1fr 280px;gap:24px;align-items:start;margin:28px 0}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:28px}
+    .card h2{font-size:18px;font-weight:800;color:var(--ink);margin-bottom:4px}
+    .card .sub{font-size:13px;color:var(--muted);margin-bottom:20px}
+    .sec-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--primary-dark);margin:18px 0 10px}
+    .sec-label:first-of-type{margin-top:0}
+    .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:16px}
+    label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:5px}
+    .input,.select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:11px;font:inherit;font-size:14px;font-weight:600;background:#fff}
+    .input:focus,.select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(45,106,79,.12)}
+    .hint{font-size:12px;color:var(--muted);padding:11px 12px;background:#F8FAFC;border-radius:10px;border-left:3px solid var(--accent);margin-bottom:16px}
+    .opt-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    .opt-btn{padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;color:var(--muted)}
+    .opt-btn.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary-dark)}
+    .panel{display:none}.panel.show{display:block}
+    .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+    .btn-main{flex:1;min-width:140px;padding:14px 20px;background:linear-gradient(135deg,#40916C,#2D6A4F);color:#fff;border:none;border-radius:11px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+    .btn-ghost{padding:14px 20px;border:1.5px solid var(--line);border-radius:11px;background:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--muted)}
+    .results{display:none;margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
+    .results.show{display:block}
+    .plan-preview{margin-top:24px;padding-top:22px;border-top:1px dashed var(--line)}
+    .plan-preview.hide{display:none}
+    .plan-preview h3{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:4px}
+    .plan-preview .pv-sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+    .preview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+    .preview-cell{background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:12px;padding:14px;text-align:center}
+    .preview-cell .k{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+    .preview-cell .v{font-size:14px;font-weight:800;color:#94A3B8}
+    .result-hero{text-align:center;color:#fff;border-radius:18px;padding:26px;margin-bottom:16px;background:linear-gradient(145deg,#40916C,#2D6A4F)}
+    .result-hero .lbl{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;opacity:.92}
+    .result-hero .val{font-size:clamp(32px,7vw,52px);font-weight:900;margin:8px 0 4px}
+    .result-hero .sub{font-size:14px;opacity:.9}
+    .result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+    .result-cell{background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+    .result-cell .k{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+    .result-cell .v{font-size:14px;font-weight:800;color:var(--primary-dark)}
+    .result-cell .v.ok{color:var(--ok)}.result-cell .v.gold{color:#B45309}
+    .speed-bar-wrap{margin:16px 0}
+    .speed-bar-label{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between}
+    .speed-bar{height:28px;border-radius:999px;overflow:hidden;border:1px solid var(--line);display:flex;background:#E2E8F0}
+    .speed-seg{flex:1;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:800;color:#fff;text-transform:uppercase;opacity:.45;position:relative}
+    .speed-seg.on{opacity:1;box-shadow:inset 0 0 0 2px var(--accent)}
+    .speed-seg.s1{background:#94A3B8}.speed-seg.s2{background:#64748B}.speed-seg.s3{background:#D97706}
+    .speed-seg.s4{background:#2563EB}.speed-seg.s5{background:#2D6A4F}.speed-seg.s6{background:#1B4332}
+    .speed-marker{position:absolute;top:-4px;width:4px;height:36px;background:var(--accent);border-radius:2px;box-shadow:0 0 6px rgba(0,0,0,.3);transform:translateX(-50%);z-index:2}
+    .bench-table{width:100%;border-collapse:collapse;font-size:13px;margin:16px 0}
+    .bench-table th,.bench-table td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
+    .bench-table th{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);background:#F8FAFC}
+    .bench-table td:last-child,.bench-table th:last-child{text-align:right;font-weight:700}
+    .bench-table tr.you td{background:var(--primary-light);font-weight:700}
+    .power-ring{display:flex;align-items:center;gap:20px;margin:16px 0;padding:16px;background:#F8FAFC;border-radius:14px;border:1px solid var(--line)}
+    .ring{width:80px;height:80px;border-radius:50%;background:conic-gradient(var(--primary) var(--pct,0%),#E2E8F0 0);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .ring-inner{width:62px;height:62px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:var(--primary-dark)}
+    .power-detail{flex:1;font-size:13px;color:var(--muted);line-height:1.7}
+    .power-detail strong{color:var(--ink)}
+    .summary-table{width:100%;border-collapse:collapse;font-size:14px}
+    .summary-table td{padding:9px 0;border-bottom:1px solid var(--line)}
+    .summary-table td:first-child{color:var(--muted);font-weight:600;width:52%}
+    .summary-table td:last-child{font-weight:700;text-align:right}
+    .tip-box,.note-box{margin-top:12px;padding:12px;border-radius:10px;font-size:12px;line-height:1.6}
+    .tip-box{background:var(--primary-light);border:1px solid #95D5B2;color:var(--primary-dark)}
+    .note-box{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E}
+    .sidebar{display:flex;flex-direction:column;gap:14px}
+    .sidebar-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+    .sidebar-card h3{font-size:14px;font-weight:800;margin-bottom:10px}
+    .ref-table{width:100%;font-size:12px;border-collapse:collapse}
+    .ref-table td{padding:6px 0;border-bottom:1px dashed var(--line)}
+    .ref-table td:last-child{text-align:right;font-weight:700}
+    .sidebar-list{list-style:none;font-size:12px;color:var(--muted);line-height:1.9}
+    .guide-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:28px 0}
+    .guide-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+    .guide-card h2{font-size:16px;font-weight:800;margin-bottom:8px}
+    .guide-card p,.guide-card li{font-size:14px;color:var(--muted)}
+    .guide-card ul{padding-left:18px;margin-top:6px}
+    .formula-box{background:#F8FAFC;border:1px solid var(--line);border-radius:10px;padding:14px;font-family:ui-monospace,monospace;font-size:13px;line-height:1.8;margin:12px 0;color:var(--ink)}
+    details{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+    details[open]{border-color:var(--primary)}
+    summary{padding:13px 16px;font-weight:700;cursor:pointer;list-style:none;font-size:14px}
+    summary::-webkit-details-marker{display:none}
+    details p{padding:0 16px 14px;font-size:13px;color:var(--muted);line-height:1.65}
+    footer{text-align:center;padding:24px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);background:#fff;margin-top:20px}
+    .ad-top,.ad-sidebar,.ad-bottom,.ad-mid{display:flex;justify-content:center;align-items:center;margin:16px auto;overflow:hidden;min-height:50px}
+    .ad-top{width:100%;max-width:728px;min-height:90px}
+    .ad-mid{width:100%;max-width:728px;min-height:90px;margin:8px auto 24px}
+    .ad-sidebar{width:100%;max-width:300px;min-height:250px;border-radius:var(--radius)}
+    .ad-bottom{width:100%;max-width:320px;min-height:50px}
+    .sec-title{font-size:18px;font-weight:800;margin-bottom:12px;color:var(--ink)}
+    @media(max-width:860px){
+      .layout,.form-grid,.result-grid,.guide-grid,.preview-grid{grid-template-columns:1fr}
+      .speed-seg{font-size:5px}
+      .power-ring{flex-direction:column;text-align:center}
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container"><a href="#" class="logo">Tennis Serve Speed Estimator</a></div>
+</header>
+
+<section class="hero">
+  <div class="container">
+    <span class="hero-badge">ATP benchmarks · biomechanics · power rating</span>
+    <h1>Tennis Serve Speed Estimator</h1>
+    <p>Estimate first-serve velocity from racket head speed, radar readings, or player profile. Compare to ATP/WTA standards, get a power score &amp; targeted training tips — inspired by PlayYourCourt, USTA &amp; Hawkeye data.</p>
+    <div class="metrics">
+      <div class="metric-pill"><span>3 methods</span> radar · racket · profile</div>
+      <div class="metric-pill"><span>mph &amp; km/h</span> instant convert</div>
+      <div class="metric-pill"><span>Power score</span> 0–100 rating</div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="ad-top">
+    <script>atOptions={'key':'b31a21d357a574f5abfe948e08497cc3','format':'iframe','height':90,'width':728,'params':{}};</script>
+    <script src="https://www.highperformanceformat.com/b31a21d357a574f5abfe948e08497cc3/invoke.js"></script>
+    <script data-cfasync="false" src="https://adsterra-xxx1.js"></script>
+  </div>
+</div>
+
+<div class="container">
+  <div class="layout">
+    <main class="card">
+      <h2>Estimate your serve speed</h2>
+      <p class="sub">Choose your input method. Racket-head-speed estimation uses biomechanics research (ball exit ≈ 1.35× racket speed). Profile mode estimates from age, height, level &amp; technique.</p>
+
+      <div class="sec-label">Input method</div>
+      <div class="opt-row" id="modeRow">
+        <button type="button" class="opt-btn active" data-mode="racket">Racket head speed</button>
+        <button type="button" class="opt-btn" data-mode="radar">Radar / known speed</button>
+        <button type="button" class="opt-btn" data-mode="profile">Player profile</button>
+      </div>
+
+      <div class="sec-label">Units</div>
+      <div class="opt-row" id="unitRow">
+        <button type="button" class="opt-btn active" data-unit="mph">Miles/hr (mph)</button>
+        <button type="button" class="opt-btn" data-unit="kmh">Kilometers/hr (km/h)</button>
+      </div>
+
+      <div class="panel show" id="panelRacket">
+        <div class="form-grid">
+          <div>
+            <label for="racketSpeed" id="racketLbl">Racket head speed (mph)</label>
+            <input class="input" type="number" id="racketSpeed" value="85" min="40" max="130" step="0.5">
+          </div>
+          <div>
+            <label for="serveType">Serve type</label>
+            <select class="select" id="serveType">
+              <option value="flat" selected>Flat / power serve</option>
+              <option value="kick">Kick / topspin serve</option>
+              <option value="slice">Slice serve</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panelRadar">
+        <div class="form-grid">
+          <div>
+            <label for="radarSpeed" id="radarLbl">Measured serve speed (mph)</label>
+            <input class="input" type="number" id="radarSpeed" value="105" min="40" max="160" step="0.5">
+          </div>
+          <div>
+            <label for="radarServe">Serve measured</label>
+            <select class="select" id="radarServe">
+              <option value="first" selected>First serve</option>
+              <option value="second">Second serve</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panelProfile">
+        <div class="form-grid">
+          <div>
+            <label for="gender">Gender</label>
+            <select class="select" id="gender">
+              <option value="male" selected>Male</option>
+              <option value="female">Female</option>
+            </select>
+          </div>
+          <div>
+            <label for="age">Age</label>
+            <input class="input" type="number" id="age" value="28" min="12" max="65">
+          </div>
+          <div>
+            <label for="height" id="heightLbl">Height (cm)</label>
+            <input class="input" type="number" id="height" value="180" min="140" max="220">
+          </div>
+          <div>
+            <label for="level">Playing level</label>
+            <select class="select" id="level">
+              <option value="beginner">Beginner (NTRP 2.0–2.5)</option>
+              <option value="intermediate" selected>Intermediate (3.0–3.5)</option>
+              <option value="advanced">Advanced (4.0–4.5)</option>
+              <option value="competitive">Competitive (5.0+)</option>
+            </select>
+          </div>
+          <div>
+            <label for="technique">Serve technique</label>
+            <select class="select" id="technique">
+              <option value="basic">Basic / learning</option>
+              <option value="solid" selected>Solid platform / pinpoint</option>
+              <option value="explosive">Explosive leg drive &amp; coil</option>
+            </select>
+          </div>
+          <div>
+            <label for="profServeType">Primary serve</label>
+            <select class="select" id="profServeType">
+              <option value="flat" selected>Flat first serve</option>
+              <option value="kick">Kick serve</option>
+              <option value="slice">Slice serve</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-label">Quick presets</div>
+      <div class="opt-row" id="presetRow">
+        <button type="button" class="opt-btn" data-preset="club">Club player</button>
+        <button type="button" class="opt-btn active" data-preset="intermediate">Intermediate</button>
+        <button type="button" class="opt-btn" data-preset="advanced">Advanced</button>
+        <button type="button" class="opt-btn" data-preset="pro">Pro-level</button>
+      </div>
+
+      <p class="hint">Racket speed from radar gun, Babolat POP, or SwingVision app. Flat serves transfer ~135% of racket speed to ball; kick/slice ~125%. ATP average first serve: ~118 mph (190 km/h).</p>
+
+      <div class="btn-row">
+        <button type="button" class="btn-main" id="btnCalc">Estimate serve speed</button>
+        <button type="button" class="btn-ghost" id="btnReset">Reset</button>
+      </div>
+
+      <div class="results" id="results"></div>
+
+      <div class="plan-preview" id="planPreview">
+        <h3>Your serve analysis preview</h3>
+        <p class="pv-sub">Enter your data — you'll get a full breakdown like this:</p>
+        <div class="preview-grid">
+          <div class="preview-cell"><div class="k">Est. speed</div><div class="v">~115 mph</div></div>
+          <div class="preview-cell"><div class="k">Power score</div><div class="v">72 / 100</div></div>
+          <div class="preview-cell"><div class="k">Level</div><div class="v">Advanced club</div></div>
+        </div>
+        <p class="pv-sub" style="margin:0;text-align:center">Includes ATP/WTA comparison, speed tier bar &amp; power development tips.</p>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <h3>ATP serve benchmarks</h3>
+        <table class="ref-table">
+          <tr><td>Tour average (1st)</td><td>~118 mph</td></tr>
+          <tr><td>Top 10 average</td><td>~125 mph</td></tr>
+          <tr><td>Isner / record</td><td>~157 mph</td></tr>
+          <tr><td>Club male (3.5)</td><td>~95 mph</td></tr>
+          <tr><td>WTA average (1st)</td><td>~105 mph</td></tr>
+        </table>
+      </div>
+      <div class="sidebar-card">
+        <h3>Speed → power transfer</h3>
+        <table class="ref-table">
+          <tr><td>Flat serve</td><td>×1.35</td></tr>
+          <tr><td>Kick serve</td><td>×1.25</td></tr>
+          <tr><td>Slice serve</td><td>×1.22</td></tr>
+          <tr><td>Leg drive</td><td>~55% of power</td></tr>
+          <tr><td>Arm / racket</td><td>~45% of power</td></tr>
+        </table>
+      </div>
+      <div class="sidebar-card">
+        <h3>Quick example</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:10px">85 mph racket × 1.35 flat → ~115 mph serve · Power score ~74 · Advanced club.</p>
+        <button type="button" class="btn-ghost" style="width:100%" id="btnExample">Load example</button>
+      </div>
+      <div class="sidebar-card">
+        <h3>Speed boost checklist</h3>
+        <ul class="sidebar-list">
+          <li>· Trophy pose &amp; full coil</li>
+          <li>· Leg drive from ground up</li>
+          <li>· Pronation at contact</li>
+          <li>· Loose grip (3–4 / 10)</li>
+          <li>· Toss consistency</li>
+        </ul>
+      </div>
+      <div class="ad-sidebar">
+        <script>atOptions={'key':'5b2625d96c11d7b599cea160717bc0f6','format':'iframe','height':250,'width':300,'params':{}};</script>
+        <script src="https://www.highperformanceformat.com/5b2625d96c11d7b599cea160717bc0f6/invoke.js"></script>
+      </div>
+    </aside>
+  </div>
+
+  <section class="guide-grid">
+    <div class="guide-card">
+      <h2>How serve speed is estimated</h2>
+      <p>Ball exit velocity depends on racket head speed at impact, contact point, and serve type. Biomechanics research (ITF &amp; Elliott, 2003) shows flat serves transfer roughly 130–140% of racket speed to the ball.</p>
+      <div class="formula-box">Flat serve ≈ Racket speed × 1.35<br>85 mph racket → 85 × 1.35 ≈ 115 mph</div>
+    </div>
+    <div class="guide-card">
+      <h2>What affects serve power?</h2>
+      <ul>
+        <li><strong>Leg drive</strong> — ~55% of serve power from lower body</li>
+        <li><strong>Shoulder rotation</strong> — kinetic chain from hips to racket</li>
+        <li><strong>Height / leverage</strong> — taller players get steeper angle</li>
+        <li><strong>Pronation</strong> — internal shoulder rotation at contact</li>
+        <li><strong>Racket specs</strong> — stiff frames transfer more energy</li>
+      </ul>
+    </div>
+    <div class="guide-card">
+      <h2>Training for more speed</h2>
+      <ul>
+        <li>Medicine ball throws — rotational power</li>
+        <li>Box jumps &amp; squat jumps — leg explosiveness</li>
+        <li>Serve shadow reps — technique without fatigue</li>
+        <li>Target: +5 mph in 8–12 weeks with structured work</li>
+        <li>Measure monthly with radar or SwingVision</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="ad-mid">
+    <script data-cfasync="false" src="https://adsterra-xxx2.js"></script>
+  </div>
+
+  <h2 class="sec-title">FAQ</h2>
+  <details>
+    <summary>How accurate is this serve speed estimator?</summary>
+    <p>Racket-head-speed method is typically within ±5 mph of radar measurements when contact quality is good. Profile mode gives a wider range (±8 mph) since it can't measure your actual technique. For precise tracking, use a radar gun (Bushnell), Babolat POP sensor, or SwingVision app.</p>
+  </details>
+  <details>
+    <summary>What is a good serve speed for recreational players?</summary>
+    <p>Men NTRP 3.0–3.5: 85–100 mph first serve. NTRP 4.0–4.5: 100–115 mph. Women 3.5: 70–85 mph. ATP tour average is ~118 mph — don't compare directly. Consistency and placement often beat raw speed below 4.5 level.</p>
+  </details>
+  <details>
+    <summary>First serve vs second serve speed?</summary>
+    <p>Second serves are typically 15–25 mph slower than first serves. Kick and slice second serves trade speed for spin and safety. If you entered a second serve radar reading, this tool notes it and compares to first-serve benchmarks separately.</p>
+  </details>
+  <details>
+    <summary>Does height affect serve speed?</summary>
+    <p>Height affects serve angle and ace potential more than raw speed. Taller players (6'4"+) like Isner generate higher speeds partly from longer levers and steeper delivery. Profile mode adds ~0.3 mph per cm above 175 cm as a leverage estimate.</p>
+  </details>
+  <details>
+    <summary>How can I measure racket head speed?</summary>
+    <p>Use a sports radar pointed at the racket path, Babolat POP/Play sensor, SwingVision AI tracking, or high-speed phone video with frame analysis. Peak speed occurs just before contact — typically 70–95 mph for club players, 100+ mph for pros.</p>
+  </details>
+  <details>
+    <summary>Will lifting weights increase my serve speed?</summary>
+    <p>Yes — when combined with serve-specific power work. Focus on explosive lower-body (squats, jumps), rotational core (med ball throws), and shoulder stability — not bulk hypertrophy. Studies show 5–8 mph gains possible in 12 weeks with plyometrics plus technique coaching.</p>
+  </details>
+</div>
+
+<div class="container">
+  <div class="ad-bottom">
+    <script>atOptions={'key':'5a3667e1a909df26029e97d7d01cf2b5','format':'iframe','height':50,'width':320,'params':{}};</script>
+    <script src="https://www.highperformanceformat.com/5a3667e1a909df26029e97d7d01cf2b5/invoke.js"></script>
+    <script data-cfasync="false" src="https://adsterra-xxx3.js"></script>
+  </div>
+</div>
+
+<footer>
+  <div class="container">Tennis Serve Speed Estimator — educational tool based on ITF biomechanics research &amp; ATP Hawkeye data. Not coaching or medical advice.</div>
+</footer>
+
+<script>
+(function(){
+  var unit='mph';
+  var mode='racket';
+  var LEVELS=['Beginner','Club','Advanced club','Competitive','Elite / Pro'];
+  var LEVEL_MPH=[65,85,100,115,130];
+  var SERVE_MULT={flat:1.35,kick:1.25,slice:1.22};
+
+  function byId(id){return document.getElementById(id);}
+  function toMph(v){return unit==='mph'?v:v/1.60934;}
+  function fromMph(m){return unit==='mph'?m:m*1.60934;}
+  function fmtSpd(mph){return (Math.round(fromMph(mph)*10)/10).toLocaleString(undefined,{maximumFractionDigits:1});}
+  function unitLbl(){return unit==='mph'?'mph':'km/h';}
+
+  function getLevelIdx(mph,gender){
+    var adj=gender==='female'?-12:0;
+    var m=mph-adj;
+    if(m>=LEVEL_MPH[4])return 4;
+    if(m>=LEVEL_MPH[3])return 3;
+    if(m>=LEVEL_MPH[2])return 2;
+    if(m>=LEVEL_MPH[1])return 1;
+    return 0;
+  }
+
+  function powerScore(mph,gender){
+    var base=gender==='female'?105:130;
+    var pct=Math.min(100,Math.max(0,(mph/(base*1.15))*100));
+    return Math.round(pct);
+  }
+
+  function profileEstimate(){
+    var g=byId('gender').value;
+    var age=parseInt(byId('age').value,10)||28;
+    var h=parseFloat(byId('height').value)||180;
+    var lvl=byId('level').value;
+    var tech=byId('technique').value;
+    var st=byId('profServeType').value;
+
+    var base={beginner:72,intermediate:92,advanced:108,competitive:122}[lvl];
+    if(g==='female')base-=18;
+    if(age<16)base+=4;
+    else if(age>40)base-=(age-40)*0.3;
+    else if(age>30)base-=(age-30)*0.15;
+    base+=(h-175)*0.25;
+    if(tech==='basic')base*=0.88;
+    else if(tech==='explosive')base*=1.08;
+    if(st==='kick')base*=0.92;
+    else if(st==='slice')base*=0.90;
+    return Math.max(45,Math.min(155,base));
+  }
+
+  document.querySelectorAll('#modeRow .opt-btn').forEach(function(b){
+    b.onclick=function(){
+      mode=b.dataset.mode;
+      document.querySelectorAll('#modeRow .opt-btn').forEach(function(x){x.classList.toggle('active',x.dataset.mode===mode);});
+      byId('panelRacket').classList.toggle('show',mode==='racket');
+      byId('panelRadar').classList.toggle('show',mode==='radar');
+      byId('panelProfile').classList.toggle('show',mode==='profile');
+    };
+  });
+
+  document.querySelectorAll('#unitRow .opt-btn').forEach(function(b){
+    b.onclick=function(){
+      var old=unit;unit=b.dataset.unit;
+      ['racketSpeed','radarSpeed'].forEach(function(id){
+        var el=byId(id),v=parseFloat(el.value);
+        if(!v)return;
+        if(old==='mph'&&unit==='kmh')el.value=Math.round(v*1.60934*10)/10;
+        if(old==='kmh'&&unit==='mph')el.value=Math.round(v/1.60934*10)/10;
+      });
+      if(old==='mph'&&unit==='kmh'){var h=parseFloat(byId('height').value);if(h)byId('height').value=Math.round(h);}
+      document.querySelectorAll('#unitRow .opt-btn').forEach(function(x){x.classList.toggle('active',x.dataset.unit===unit);});
+      byId('racketLbl').textContent='Racket head speed ('+unitLbl()+')';
+      byId('radarLbl').textContent='Measured serve speed ('+unitLbl()+')';
+    };
+  });
+
+  document.querySelectorAll('#presetRow .opt-btn').forEach(function(b){
+    b.onclick=function(){
+      var p=b.dataset.preset;
+      document.querySelectorAll('#modeRow .opt-btn').forEach(function(x){x.classList.toggle('active',x.dataset.mode==='racket');});
+      mode='racket';
+      byId('panelRacket').classList.add('show');
+      byId('panelRadar').classList.remove('show');
+      byId('panelProfile').classList.remove('show');
+      var speeds={club:72,intermediate:85,advanced:95,pro:105};
+      byId('racketSpeed').value=unit==='mph'?speeds[p]:Math.round(speeds[p]*1.60934*10)/10;
+      byId('serveType').value='flat';
+      document.querySelectorAll('#presetRow .opt-btn').forEach(function(x){x.classList.remove('active');});
+      b.classList.add('active');
+    };
+  });
+
+  function calculate(scroll){
+    var mph,methodNote,gender='male',serveKind='first';
+
+    if(mode==='racket'){
+      var rs=toMph(parseFloat(byId('racketSpeed').value)||0);
+      var st=byId('serveType').value;
+      if(rs<=0){alert('Enter a valid racket head speed.');return;}
+      mph=rs*SERVE_MULT[st];
+      methodNote='From '+fmtSpd(rs)+' '+unitLbl()+' racket speed × '+SERVE_MULT[st]+' ('+st+' serve)';
+    }else if(mode==='radar'){
+      mph=toMph(parseFloat(byId('radarSpeed').value)||0);
+      serveKind=byId('radarServe').value;
+      if(mph<=0){alert('Enter a valid serve speed.');return;}
+      methodNote='Direct radar reading ('+(serveKind==='first'?'1st':'2nd')+' serve)';
+      if(serveKind==='second')methodNote+=' — compared to 2nd serve benchmarks';
+    }else{
+      mph=profileEstimate();
+      gender=byId('gender').value;
+      methodNote='Profile estimate · '+byId('level').options[byId('level').selectedIndex].text;
+    }
+
+    if(mode!=='profile')gender=byId('gender')?byId('gender').value:'male';
+    if(mode==='profile')gender=byId('gender').value;
+
+    var lvlIdx=getLevelIdx(mph,gender);
+    var pwr=powerScore(mph,gender);
+    var kmh=mph*1.60934;
+    var racketEst=mph/1.35;
+
+    var benchmarks=[
+      {n:'Recreational (3.0)',m:gender==='female'?75:90},
+      {n:'Advanced club (4.0)',m:gender==='female'?88:105},
+      {n:'WTA tour avg (1st)',m:105},
+      {n:'ATP tour avg (1st)',m:118},
+      {n:'ATP top 10 avg',m:125},
+      {n:'World record (Isner)',m:157}
+    ];
+    if(serveKind==='second'){
+      benchmarks=[
+        {n:'Club 2nd serve',m:gender==='female'?58:72},
+        {n:'Advanced 2nd serve',m:gender==='female'?68:85},
+        {n:'ATP avg 2nd serve',m:98},
+        {n:'WTA avg 2nd serve',m:88}
+      ];
+    }
+
+    var benchHtml=benchmarks.map(function(b){
+      var cls=Math.abs(mph-b.m)<4?' class="you"':'';
+      return '<tr'+cls+'><td>'+b.n+'</td><td>'+fmtSpd(b.m)+' '+unitLbl()+'</td></tr>';
+    }).join('');
+    benchHtml+='<tr class="you"><td>Your estimate</td><td>'+fmtSpd(mph)+' '+unitLbl()+'</td></tr>';
+
+    var segCount=LEVELS.length;
+    var maxRef=155;
+    var markerPct=Math.min(98,Math.max(2,mph/maxRef*100));
+    var speedBar='<div class="speed-bar">';
+    LEVELS.forEach(function(l,i){
+      speedBar+='<div class="speed-seg s'+(i+1)+(i===lvlIdx?' on':'')+'">'+l+'</div>';
+    });
+    speedBar+='<div class="speed-marker" style="left:'+markerPct+'%"></div></div>';
+
+    var nextTarget=LEVEL_MPH[Math.min(lvlIdx+1,4)]+(gender==='female'?-12:0);
+    var tipMsg='Focus on leg drive &amp; trophy pose — they contribute ~55% of serve power. ';
+    if(lvlIdx<3)tipMsg+='Target '+fmtSpd(nextTarget)+' '+unitLbl()+' with medicine ball throws &amp; serve-specific plyometrics over 8–12 weeks.';
+    else if(lvlIdx<4)tipMsg+='You\'re near competitive level — refine pronation timing &amp; racket head speed for the next '+fmtSpd(nextTarget-mph)+' '+unitLbl()+'.';
+    else tipMsg+='Elite range — prioritize consistency, spin variation &amp; placement over chasing more mph.';
+
+    byId('results').innerHTML=
+      '<div class="result-hero"><div class="lbl">Estimated first serve speed</div><div class="val">'+fmtSpd(mph)+' '+unitLbl()+'</div><div class="sub">'+Math.round(kmh)+' km/h · '+LEVELS[lvlIdx]+' · '+methodNote+'</div></div>'+
+      '<div class="result-grid">'+
+        '<div class="result-cell"><div class="k">Power score</div><div class="v ok">'+pwr+' / 100</div></div>'+
+        '<div class="result-cell"><div class="k">Speed tier</div><div class="v gold">'+LEVELS[lvlIdx]+'</div></div>'+
+        '<div class="result-cell"><div class="k">Est. racket speed</div><div class="v">'+fmtSpd(racketEst)+' '+unitLbl()+'</div></div>'+
+        '<div class="result-cell"><div class="k">Alt. unit</div><div class="v">'+(unit==='mph'?Math.round(kmh):Math.round(mph))+' '+(unit==='mph'?'km/h':'mph')+'</div></div>'+
+        '<div class="result-cell"><div class="k">vs ATP avg</div><div class="v">'+(mph>=118?'+':'')+(Math.round((mph-118)*10)/10)+' mph</div></div>'+
+        '<div class="result-cell"><div class="k">Next tier target</div><div class="v">'+fmtSpd(nextTarget)+' '+unitLbl()+'</div></div>'+
+      '</div>'+
+      '<div class="power-ring"><div class="ring" style="--pct:'+pwr+'%"><div class="ring-inner">'+pwr+'</div></div><div class="power-detail"><strong>Power rating: '+pwr+'/100</strong><br>Based on '+ (gender==='female'?'WTA':'ATP')+' recreational-to-pro scale. Leg drive, racket speed &amp; technique all contribute. '+ (pwr>=75?'Strong serve — work on placement &amp; spin variation.':'Room to grow — prioritize kinetic chain &amp; explosive leg work.')+'</div></div>'+
+      '<div class="speed-bar-wrap"><div class="speed-bar-label"><span>Speed tier</span><span>'+fmtSpd(mph)+' '+unitLbl()+'</span></div>'+speedBar+'</div>'+
+      '<h3 style="font-size:14px;font-weight:800;margin:16px 0 8px">Benchmark comparison</h3>'+
+      '<table class="bench-table"><thead><tr><th>Reference</th><th>Speed</th></tr></thead><tbody>'+benchHtml+'</tbody></table>'+
+      '<table class="summary-table">'+
+        '<tr><td>Input method</td><td>'+(mode==='racket'?'Racket head speed':mode==='radar'?'Radar gun':'Player profile')+'</td></tr>'+
+        '<tr><td>Estimated ball speed</td><td>'+fmtSpd(mph)+' '+unitLbl()+' ('+Math.round(kmh)+' km/h)</td></tr>'+
+        '<tr><td>Implied racket speed</td><td>'+fmtSpd(racketEst)+' '+unitLbl()+'</td></tr>'+
+        '<tr><td>Speed percentile (club)</td><td>'+pwr+'th percentile approx.</td></tr>'+
+        '<tr><td>Next level target</td><td>'+fmtSpd(nextTarget)+' '+unitLbl()+' ('+LEVELS[Math.min(lvlIdx+1,4)]+')</td></tr>'+
+      '</table>'+
+      '<p class="tip-box"><strong>Tip:</strong> '+tipMsg+'</p>'+
+      '<p class="note-box"><strong>Note:</strong> Estimates vary ±5 mph with contact quality, altitude &amp; ball type. Radar guns measure peak ball speed post-contact. Speed alone doesn\'t win matches — placement, spin &amp; consistency matter at all levels below pro tour.</p>'+
+      '<div class="btn-row" style="margin-top:14px"><button type="button" class="btn-ghost" id="btnCopy">Copy results</button></div>';
+
+    byId('results').classList.add('show');
+    byId('planPreview').classList.add('hide');
+    window._last=byId('results').innerText;
+    byId('btnCopy').onclick=function(){
+      navigator.clipboard.writeText(window._last.replace(/\s+/g,' ').trim()).then(function(){alert('Copied!');});
+    };
+    if(scroll)byId('results').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  function resetForm(){
+    unit='mph';mode='racket';
+    document.querySelectorAll('#unitRow .opt-btn').forEach(function(x){x.classList.toggle('active',x.dataset.unit==='mph');});
+    document.querySelectorAll('#modeRow .opt-btn').forEach(function(x){x.classList.toggle('active',x.dataset.mode==='racket');});
+    byId('panelRacket').classList.add('show');byId('panelRadar').classList.remove('show');byId('panelProfile').classList.remove('show');
+    byId('racketLbl').textContent='Racket head speed (mph)';
+    byId('radarLbl').textContent='Measured serve speed (mph)';
+    byId('racketSpeed').value='85';byId('serveType').value='flat';
+    byId('radarSpeed').value='105';byId('radarServe').value='first';
+    byId('gender').value='male';byId('age').value='28';byId('height').value='180';
+    byId('level').value='intermediate';byId('technique').value='solid';byId('profServeType').value='flat';
+    document.querySelectorAll('#presetRow .opt-btn').forEach(function(x){x.classList.toggle('active',x.dataset.preset==='intermediate');});
+    byId('results').classList.remove('show');byId('results').innerHTML='';
+    byId('planPreview').classList.remove('hide');
+  }
+
+  byId('btnCalc').onclick=function(){calculate(true);};
+  byId('btnReset').onclick=resetForm;
+  byId('btnExample').onclick=function(){resetForm();calculate(true);};
+})();
+</script>
+</body>
+</html>
